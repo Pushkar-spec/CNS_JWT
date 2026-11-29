@@ -6,6 +6,9 @@
 let accessToken = null;
 let tokenExpiryTimer = null;
 
+// Demo-only bridge so the inspector tab can show the token. Not for production.
+const STORAGE_KEY = 'secure_notes_access_token';
+
 // DOM elements
 const loggedOutView = document.getElementById('logged-out-view');
 const loggedInView = document.getElementById('logged-in-view');
@@ -16,6 +19,7 @@ const logoutBtn = document.getElementById('logout-btn');
 const noteForm = document.getElementById('note-form');
 const notesList = document.getElementById('notes-list');
 const toast = document.getElementById('toast');
+const demoNoteEl = document.getElementById('demo-note');
 
 // --- Utility functions ---
 
@@ -103,6 +107,8 @@ async function silentRefresh() {
     if (!response.ok) return false;
     const data = await response.json();
     accessToken = data.accessToken;
+    // Demo-only: share the token with the inspector tab
+    sessionStorage.setItem(STORAGE_KEY, accessToken);
     // Decode to get expiry for countdown
     const payload = JSON.parse(atob(accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
     updateTokenStatus(payload.exp);
@@ -114,6 +120,7 @@ async function silentRefresh() {
 
 function forceLogout() {
   accessToken = null;
+  sessionStorage.removeItem(STORAGE_KEY);
   if (tokenExpiryTimer) clearInterval(tokenExpiryTimer);
   setView(false);
 }
@@ -122,6 +129,12 @@ function forceLogout() {
 
 // On startup, try to get an access token via silent refresh
 async function init() {
+  // Show the demo banner only when the debug routes are enabled
+  try {
+    const debugRes = await fetch('/debug/oauth-log', { credentials: 'include' });
+    if (debugRes.ok) demoNoteEl.classList.remove('hidden');
+  } catch {}
+
   const refreshed = await silentRefresh();
   if (refreshed) {
     // Fetch user info to display
@@ -129,7 +142,8 @@ async function init() {
       const response = await api('/api/me');
       const data = await response.json();
       userNameEl.textContent = data.user.name;
-      userAvatarEl.src = data.claims.avatar_url || '';
+      userAvatarEl.src = data.user.avatarUrl || '';
+      userAvatarEl.alt = data.user.name + ' avatar';
       setView(true);
       loadNotes();
     } catch {
@@ -162,34 +176,54 @@ async function loadNotes() {
 }
 
 function renderNotes(notes) {
-  notesList.innerHTML = '';
+  // Clear with DOM, never innerHTML, so note text can never become markup.
+  notesList.textContent = '';
+
   if (notes.length === 0) {
-    notesList.innerHTML = '<p class="empty-state">No notes yet. Add one above!</p>';
+    const empty = document.createElement('p');
+    empty.className = 'empty-state';
+    empty.textContent = 'No notes yet. Add one above!';
+    notesList.appendChild(empty);
     return;
   }
+
   for (const note of notes) {
     const card = document.createElement('div');
     card.className = 'note-card';
-    card.innerHTML = `
-      <div class="note-content">
-        <div class="note-title">${escapeHtml(note.title)}</div>
-        <div class="note-body">${escapeHtml(note.content)}</div>
-      </div>
-      <div class="note-actions">
-        <button class="btn btn-secondary btn-small edit-btn" data-id="${note.id}">Edit</button>
-        <button class="btn btn-danger btn-small delete-btn" data-id="${note.id}">Delete</button>
-      </div>
-    `;
+
+    const content = document.createElement('div');
+    content.className = 'note-content';
+
+    const title = document.createElement('div');
+    title.className = 'note-title';
+    title.textContent = note.title; // textContent prevents XSS
+
+    const body = document.createElement('div');
+    body.className = 'note-body';
+    body.textContent = note.content; // textContent prevents XSS
+
+    content.appendChild(title);
+    content.appendChild(body);
+
+    const actions = document.createElement('div');
+    actions.className = 'note-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn btn-secondary btn-small';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => editNote(note.id));
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'btn btn-danger btn-small';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.addEventListener('click', () => deleteNote(note.id));
+
+    actions.appendChild(editBtn);
+    actions.appendChild(deleteBtn);
+    card.appendChild(content);
+    card.appendChild(actions);
     notesList.appendChild(card);
   }
-
-  // Attach event listeners
-  document.querySelectorAll('.delete-btn').forEach(btn => {
-    btn.addEventListener('click', () => deleteNote(btn.dataset.id));
-  });
-  document.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', () => editNote(btn.dataset.id));
-  });
 }
 
 async function deleteNote(id) {
@@ -257,13 +291,6 @@ noteForm.addEventListener('submit', async (e) => {
     showToast('Failed to save: ' + err.message, 'error');
   }
 });
-
-// --- XSS prevention: escape HTML ---
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
 
 // Start the app
 init();

@@ -31,7 +31,7 @@ const tamperedTokenEl = document.getElementById('tampered-token');
 const oauthLogEl = document.getElementById('oauth-log');
 const refreshLogBtn = document.getElementById('refresh-log-btn');
 
-// --- Base64URL decoding helper ---
+// --- Base64URL helpers (UTF-8 safe, so non-ASCII names work) ---
 function base64UrlDecode(str) {
   // Replace URL-safe chars with standard base64
   let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
@@ -41,15 +41,19 @@ function base64UrlDecode(str) {
     base64 += '='.repeat(4 - pad);
   }
   try {
-    return JSON.parse(atob(base64));
+    const binary = atob(base64);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return null;
   }
 }
 
 function base64UrlEncode(obj) {
-  const json = JSON.stringify(obj);
-  return btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
 // --- Token display ---
@@ -103,8 +107,8 @@ function displayToken(token) {
     }
   }
 
-  // Start countdown
-  startCountdown(payloadDecoded?.exp);
+  // Start countdown (use iat to know the real TTL, e.g. 60 s in the demo)
+  startCountdown(payloadDecoded?.exp, payloadDecoded?.iat);
 
   // Enable buttons
   refreshBtn.disabled = false;
@@ -113,7 +117,7 @@ function displayToken(token) {
   algNoneBtn.disabled = false;
 }
 
-function startCountdown(exp) {
+function startCountdown(exp, iat) {
   if (countdownInterval) clearInterval(countdownInterval);
   if (!exp) {
     countdownEl.innerHTML = '<span class="countdown-placeholder">No expiry in token</span>';
@@ -121,10 +125,12 @@ function startCountdown(exp) {
     return;
   }
 
+  // TTL is exp - iat; fall back to exp - now if iat is missing
+  const totalTtl = Math.max(1, exp - (iat || Math.floor(Date.now() / 1000)));
+
   const update = () => {
     const now = Math.floor(Date.now() / 1000);
     const remaining = exp - now;
-    const totalTtl = 900; // Default 15 min, but we'll calculate from iat if available
 
     if (remaining <= 0) {
       countdownEl.textContent = 'EXPIRED';
@@ -140,11 +146,11 @@ function startCountdown(exp) {
     const secs = remaining % 60;
     countdownEl.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
 
-    // Progress bar (assuming 15 min = 900s TTL)
-    const progress = Math.max(0, (remaining / 900) * 100);
+    // Progress bar based on the token's real TTL
+    const progress = Math.max(0, (remaining / totalTtl) * 100);
     countdownProgressEl.style.width = `${progress}%`;
 
-    if (remaining < 60) {
+    if (remaining < 10) {
       countdownEl.classList.add('expiring');
       countdownProgressEl.classList.add('expiring');
     } else {
@@ -158,11 +164,11 @@ function startCountdown(exp) {
 }
 
 // --- API calls ---
-async function callApi(path, token = currentToken) {
+async function callApi(path, token = currentToken, method = 'GET') {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(path, { headers, credentials: 'include' });
+  const response = await fetch(path, { method, headers, credentials: 'include' });
   const data = await response.json().catch(() => ({}));
   return { status: response.status, data };
 }
@@ -178,7 +184,7 @@ refreshBtn.addEventListener('click', async () => {
   refreshBtn.disabled = true;
   refreshBtn.textContent = 'Refreshing...';
 
-  const { status, data } = await callApi('/auth/refresh');
+  const { status, data } = await callApi('/auth/refresh', currentToken, 'POST');
 
   if (status === 200 && data.accessToken) {
     // Store new token in sessionStorage for the main app
@@ -282,16 +288,26 @@ async function loadOAuthLog() {
       return;
     }
 
-    oauthLogEl.innerHTML = '';
+    oauthLogEl.textContent = '';
     for (const entry of log) {
       const div = document.createElement('div');
       div.className = 'log-entry';
-      const time = new Date(entry.time).toLocaleTimeString();
-      div.innerHTML = `
-        <span class="log-time">${time}</span>
-        <span class="log-step">Step ${entry.step}</span>
-        <span class="log-detail">${escapeHtml(entry.detail)}</span>
-      `;
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'log-time';
+      timeEl.textContent = new Date(entry.time).toLocaleTimeString();
+
+      const stepEl = document.createElement('span');
+      stepEl.className = 'log-step';
+      stepEl.textContent = `Step ${entry.step}`;
+
+      const detailEl = document.createElement('span');
+      detailEl.className = 'log-detail';
+      detailEl.textContent = entry.detail; // textContent, never innerHTML
+
+      div.appendChild(timeEl);
+      div.appendChild(stepEl);
+      div.appendChild(detailEl);
       oauthLogEl.appendChild(div);
     }
     oauthLogEl.scrollTop = oauthLogEl.scrollHeight;
@@ -319,20 +335,17 @@ async function init() {
     }
   } catch {}
 
-  // Try to get token from sessionStorage (set by main app)
+  // Try the token bridged from the main app via sessionStorage (demo only)
   const storedToken = sessionStorage.getItem(STORAGE_KEY);
   if (storedToken) {
     displayToken(storedToken);
   } else {
-    // Also check if opener has a token (main app)
-    if (window.opener) {
-      // We can't directly access opener's variables, but we can listen for messages
-      window.addEventListener('message', (event) => {
-        if (event.data.type === 'TOKEN_REFRESHED' && event.data.token) {
-          sessionStorage.setItem(STORAGE_KEY, event.data.token);
-          displayToken(event.data.token);
-        }
-      });
+    // A new tab may not share sessionStorage, so get a fresh token with the
+    // refresh cookie (this also demonstrates silent refresh on its own).
+    const { status, data } = await callApi('/auth/refresh', null, 'POST');
+    if (status === 200 && data.accessToken) {
+      sessionStorage.setItem(STORAGE_KEY, data.accessToken);
+      displayToken(data.accessToken);
     }
   }
 

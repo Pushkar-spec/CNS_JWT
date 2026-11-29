@@ -3,6 +3,7 @@
 
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const express = require('express');
 const config = require('./config');
 const db = require('./db');
 
@@ -116,10 +117,20 @@ function logoutHandler(req, res) {
 // This is called by the frontend after getting an access token
 function meHandler(req, res) {
   // req.user is set by requireAuth middleware
-  res.json({ user: req.user, claims: req.tokenPayload });
+  const user = db.findUserById(req.user.id);
+  res.json({
+    user: { ...req.user, avatarUrl: user ? user.avatarUrl : null },
+    claims: req.tokenPayload,
+  });
 }
 
+// Router mounted at /auth in server.js (Step 3 routes)
+const router = express.Router();
+router.post('/refresh', refreshHandler);
+router.post('/logout', logoutHandler);
+
 module.exports = {
+  router,
   signAccessToken,
   verifyAccessToken,
   createRefreshToken,

@@ -7,7 +7,6 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
 const config = require('./src/config');
-const db = require('./src/db');
 const oauth = require('./src/oauth');
 const tokens = require('./src/tokens');
 const notes = require('./src/notes');
@@ -15,16 +14,26 @@ const debugRoutes = require('./src/debug');
 
 const app = express();
 
-// Step 1: Security headers via helmet
+// Step 1: Security headers via helmet (07-SECURITY)
+// CSP is on; only same-origin scripts, plus GitHub avatars for the user image.
 app.use(helmet({
-  // Allow inline scripts/styles for our simple demo (inspector page needs them)
-  contentSecurityPolicy: false,
+  contentSecurityPolicy: {
+    directives: {
+      'default-src': ["'self'"],
+      'script-src': ["'self'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:', 'https://avatars.githubusercontent.com'],
+      'connect-src': ["'self'"],
+      // Keep local HTTP working; production behind HTTPS would not need this.
+      'upgrade-insecure-requests': null,
+    },
+  },
 }));
 
 // Step 2: Rate limiting on auth routes (20 requests per 15 minutes)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20,
+  limit: 20,
   message: { error: 'too_many_requests', message: 'Too many requests, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -45,7 +54,7 @@ app.get('/health', (req, res) => {
 
 // Step 6: Mount route modules
 app.use('/auth', oauth);
-app.use('/auth', tokens);
+app.use('/auth', tokens.router);
 app.use('/api', notes);
 
 // Step 7: Mount debug routes only in DEMO_MODE
@@ -56,11 +65,17 @@ if (config.demoMode) {
 
 // Step 8: Error handler (generic messages, detailed only in DEMO_MODE)
 app.use((err, req, res, next) => {
-  console.error('Error:', err);
+  // body-parser sets err.status: 413 for too-large bodies, 400 for bad JSON
+  const status = err.status || err.statusCode || 500;
+  const code = status === 413 ? 'payload_too_large'
+    : status === 400 ? 'invalid_json'
+    : 'internal_error';
+
   if (config.demoMode) {
-    res.status(500).json({ error: 'internal_error', message: err.message });
+    console.error('Error:', err.message);
+    res.status(status).json({ error: code, message: err.message });
   } else {
-    res.status(500).json({ error: 'internal_error' });
+    res.status(status).json({ error: code });
   }
 });
 

@@ -2,6 +2,7 @@
 // Authentication middleware: verifies JWT access token on protected routes.
 
 const { verifyAccessToken } = require('./tokens');
+const config = require('./config');
 
 function requireAuth(req, res, next) {
   // Step 1: Read Authorization header
@@ -28,8 +29,11 @@ function requireAuth(req, res, next) {
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({ error: 'token_expired' });
     }
-    // JsonWebTokenError covers: bad signature, malformed, wrong alg/aud/iss
-    return res.status(401).json({ error: 'invalid_token', reason: err.message });
+    // JsonWebTokenError covers: bad signature, malformed, wrong alg/aud/iss.
+    // Detailed reasons only in DEMO_MODE (07-SECURITY).
+    const body = { error: 'invalid_token' };
+    if (config.demoMode) body.reason = err.message;
+    return res.status(401).json(body);
   }
 }
 
