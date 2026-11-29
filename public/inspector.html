@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Token Inspector - Secure Notes</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="inspector.css">
+</head>
+<body>
+  <div class="container inspector-container">
+    <header>
+      <h1>Token Inspector</h1>
+      <p class="subtitle">Live view of OAuth flow and JWT tokens</p>
+      <a href="/" class="btn btn-secondary" style="margin-top: 1rem;">Back to App</a>
+    </header>
+
+    <div id="demo-banner" class="demo-banner hidden">DEMO MODE - debug endpoints enabled</div>
+
+    <!-- Panel 1: Raw Token -->
+    <section class="card panel">
+      <h2>Raw Access Token</h2>
+      <div id="raw-token" class="token-display">
+        <span class="token-placeholder">No token loaded. <a href="/" onclick="event.preventDefault(); window.opener?.location.reload();">Login first</a> or refresh.</span>
+      </div>
+      <div class="token-legend">
+        <span class="legend-item"><span class="color-box header-color"></span> Header</span>
+        <span class="legend-item"><span class="color-box payload-color"></span> Payload</span>
+        <span class="legend-item"><span class="color-box signature-color"></span> Signature</span>
+      </div>
+    </section>
+
+    <!-- Panel 2: Decoded Header & Payload -->
+    <section class="card panel">
+      <h2>Decoded Token</h2>
+      <div class="decoded-grid">
+        <div>
+          <h3>Header</h3>
+          <pre id="decoded-header" class="json-display">{}"></pre>
+        </div>
+        <div>
+          <h3>Payload</h3>
+          <pre id="decoded-payload" class="json-display">{}"></pre>
+        </div>
+      </div>
+      <div id="claims-detail" class="claims-detail hidden">
+        <h3>Key Claims</h3>
+        <dl id="claims-list"></dl>
+      </div>
+    </section>
+
+    <!-- Panel 3: Expiry Countdown -->
+    <section class="card panel">
+      <h2>Expiry Countdown</h2>
+      <div id="countdown" class="countdown-display">
+        <span class="countdown-placeholder">Waiting for token...</span>
+      </div>
+      <div class="countdown-bar">
+        <div id="countdown-progress" class="countdown-progress"></div>
+      </div>
+    </section>
+
+    <!-- Panel 4: Actions -->
+    <section class="card panel">
+      <h2>Token Actions</h2>
+      <div class="button-group">
+        <button id="refresh-btn" class="btn btn-primary" disabled>Refresh Token</button>
+        <button id="test-api-btn" class="btn btn-secondary" disabled>Call GET /api/me</button>
+        <button id="tamper-btn" class="btn btn-warning" disabled>Tamper & Test</button>
+        <button id="alg-none-btn" class="btn btn-danger" disabled>Test "alg: none"</button>
+      </div>
+      <div id="action-result" class="action-result hidden">
+        <h3>Result</h3>
+        <pre id="result-json" class="json-display"></pre>
+      </div>
+      <div id="tampered-display" class="tampered-display hidden">
+        <h3>Tampered Token (sent to server)</h3>
+        <div id="tampered-token" class="token-display"></div>
+      </div>
+    </section>
+
+    <!-- Panel 5: OAuth Flow Log -->
+    <section class="card panel">
+      <h2>OAuth Flow Log</h2>
+      <div id="oauth-log" class="oauth-log">
+        <div class="log-placeholder">Loading flow log...</div>
+      </div>
+      <button id="refresh-log-btn" class="btn btn-secondary btn-small" style="margin-top: 1rem;">Refresh Log</button>
+    </section>
+  </div>
+
+  <script src="inspector.js"></script>
+</body>
+</html>

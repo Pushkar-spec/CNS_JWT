@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Notes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Secure Notes</h1>
+      <p class="subtitle">JWT + OAuth 2.0 Demo</p>
+    </header>
+
+    <!-- Logged-out view -->
+    <section id="logged-out-view" class="view hidden">
+      <div class="card">
+        <h2>Welcome</h2>
+        <p>This demo shows how to protect an API with JWTs after logging in via GitHub OAuth 2.0.</p>
+        <p>Click the button below to start the OAuth flow.</p>
+        <a href="/auth/github" class="btn btn-primary">Login with GitHub</a>
+        <p class="demo-note">Demo mode: debug endpoints enabled</p>
+      </div>
+    </section>
+
+    <!-- Logged-in view -->
+    <section id="logged-in-view" class="view hidden">
+      <div class="user-bar">
+        <div class="user-info">
+          <img id="user-avatar" src="" alt="" class="avatar">
+          <div>
+            <span id="user-name"></span>
+            <span id="token-status" class="token-status"></span>
+          </div>
+        </div>
+        <div class="user-actions">
+          <a href="/inspector.html" class="btn btn-secondary" target="_blank">Token Inspector</a>
+          <button id="logout-btn" class="btn btn-danger">Logout</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Add Note</h2>
+        <form id="note-form">
+          <div class="form-group">
+            <label for="note-title">Title</label>
+            <input type="text" id="note-title" name="title" required maxlength="200" placeholder="Note title">
+          </div>
+          <div class="form-group">
+            <label for="note-content">Content</label>
+            <textarea id="note-content" name="content" required maxlength="5000" placeholder="Note content" rows="4"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Note</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Your Notes</h2>
+        <div id="notes-list" class="notes-list">
+          <p class="empty-state">No notes yet. Add one above!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
