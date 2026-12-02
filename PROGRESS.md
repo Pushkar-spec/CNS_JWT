@@ -32,3 +32,23 @@ Also checked manually:
 
 Put the real GitHub OAuth app **Client ID** and **Client secret** in `.env`,
 set `GITHUB_API_MOCK=false`, and restart.
+
+---
+
+# PKCE simulation (10-PKCE-SIMULATION-SPEC.md)
+
+New demo only; the Secure Notes demo above stays untouched. Status is updated
+after each stage so work can be handed over mid-run.
+
+| Stage | Status | Note |
+|---|---|---|
+| A. config, shared event log, RSA keys + JWKS | DONE | Shared event log, startup RSA keypair + JWKS, scrypt users, in-memory stores, demo-mode config. |
+| B. auth server (authorize/login/mfa/consent/token/refresh/revoke/debug) | DONE | Full flow tested by curl: authorize -> login -> MFA -> consent -> code -> RS256 tokens; S256/plain/missing/bad-redirect rejection checked. |
+| C. photos API (JWKS verification, scope enforcement) | NOT STARTED | |
+| D. client app (PKCE, 13-step tracker, Attack Lab) | NOT STARTED | |
+| E. `scripts/sim-e2e.js` + `npm run test:sim` | NOT STARTED | |
+| F. README, DECISIONS, security checklist review | NOT STARTED | |
+
+Baseline before starting: `npm run test:mock` = 16 passed, 0 failed (after a
+clean restart with `.env` DEMO_MODE=true). Uncommitted spec files were committed
+as `checkpoint before PKCE simulation`.

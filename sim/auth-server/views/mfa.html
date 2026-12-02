@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MockGoogle - 2-step verification</title>
+  <style>
+    body { font:18px/1.5 system-ui,sans-serif; background:#f5f7fb; margin:0; padding:3rem 1rem; color:#1f2937; }
+    .card { max-width:460px; margin:auto; background:#fff; border-radius:14px; padding:2rem; box-shadow:0 8px 30px #0002; }
+    h1 { font-size:1.6rem; margin-top:0; } .brand { color:#4285f4; }
+    .sms { background:#fff7ed; border:2px dashed #f59e0b; border-radius:10px; padding:1rem; margin:1.2rem 0; }
+    .sms strong { font-size:1.8rem; letter-spacing:.3rem; }
+    input { width:100%; box-sizing:border-box; padding:.7rem; font-size:1.4rem; letter-spacing:.3rem; border:1px solid #cbd5e1; border-radius:8px; }
+    button { margin-top:1.2rem; width:100%; padding:.8rem; font-size:1.1rem; color:#fff; background:#4285f4; border:0; border-radius:8px; cursor:pointer; }
+    .error { color:#b91c1c; background:#fee2e2; padding:.6rem 1rem; border-radius:8px; }
+    .hint { color:#64748b; font-size:.95rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1><span class="brand">Mock</span>Google</h1>
+    <h2>2-step verification</h2>
+    <div class="sms">Demo SMS: your code is <strong>{{code}}</strong><br><span class="hint">Shown here and in the server console for the demo only.</span></div>
+    {{error}}
+    <form method="post" action="/mfa">
+      <label for="code">6-digit code</label>
+      <input id="code" name="code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code">
+      <button type="submit">Verify</button>
+    </form>
+    <p class="hint">Attempts remaining: {{attempts}}. Wrong codes are counted; after 3 the session is cancelled.</p>
+  </div>
+</body>
+</html>

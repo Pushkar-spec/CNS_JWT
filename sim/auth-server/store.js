@@ -64,6 +64,14 @@ function getSession(sid) {
   return sessions.get(sid) || null;
 }
 
+// Step 5: demo debug endpoint reads the MFA code; never returned in normal flow.
+function findSessionByUserId(userId) {
+  for (const session of sessions.values()) {
+    if (session.userId === userId) return session;
+  }
+  return null;
+}
+
 function deleteSession(sid) {
   sessions.delete(sid);
 }
@@ -103,7 +111,7 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function createRefreshToken({ userId, clientId, scope, familyId }) {
+function createRefreshToken({ userId, clientId, scope, familyId, flowId }) {
   const token = crypto.randomBytes(48).toString('hex');
   const tokenHash = hashToken(token);
   refreshes.set(tokenHash, {
@@ -112,6 +120,7 @@ function createRefreshToken({ userId, clientId, scope, familyId }) {
     clientId,
     scope,
     familyId,
+    flowId,
     expiresAt: Date.now() + config.refreshTtlDays * 24 * 60 * 60 * 1000,
     used: false,
     revoked: false,
@@ -148,7 +157,7 @@ function resetAll() {
 
 module.exports = {
   verifyPassword, findUserByEmail, users,
-  createSession, getSession, deleteSession, makeMfaCode,
+  createSession, getSession, deleteSession, makeMfaCode, findSessionByUserId,
   createCode, getCode, useCode,
   hashToken, createRefreshToken, getRefreshToken,
   markRefreshUsed, revokeRefresh, revokeFamily,

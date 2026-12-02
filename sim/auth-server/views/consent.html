@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MockGoogle - Consent</title>
+  <style>
+    body { font:18px/1.5 system-ui,sans-serif; background:#f5f7fb; margin:0; padding:3rem 1rem; color:#1f2937; }
+    .card { max-width:540px; margin:auto; background:#fff; border-radius:14px; padding:2rem; box-shadow:0 8px 30px #0002; }
+    h1 { font-size:1.6rem; margin-top:0; } .brand { color:#4285f4; }
+    .scope { background:#e8f0fe; border-radius:10px; padding:1rem; margin:1.2rem 0; }
+    .buttons { display:flex; gap:1rem; margin-top:1.5rem; }
+    button { flex:1; padding:.8rem; font-size:1.1rem; border-radius:8px; cursor:pointer; }
+    .allow { color:#fff; background:#4285f4; border:0; } .deny { color:#1f2937; background:#e2e8f0; border:0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1><span class="brand">Mock</span>Google</h1>
+    <h2>Allow {{clientId}} to access your photos?</h2>
+    <p>The app is asking for:</p>
+    <div class="scope">{{scopeText}}</div>
+    <p class="hint">Step 5: consent is explicit and limited to the scope shown. No password is shared with the app.</p>
+    <form method="post" action="/consent">
+      <div class="buttons">
+        <button class="deny" name="action" value="deny">Deny</button>
+        <button class="allow" name="action" value="allow">Allow</button>
+      </div>
+    </form>
+  </div>
+</body>
+</html>
