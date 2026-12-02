@@ -16,6 +16,7 @@ const keys = require('./keys');
 const app = express();
 app.disable('x-powered-by');
 app.use(express.urlencoded({ extended: false }));
+app.use(express.json()); // debug endpoints and the "expire now" button send JSON
 app.use(cookieParser());
 
 // Manual CORS: only PrintMyPics (http://localhost:3001) may call us from JS.
