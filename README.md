@@ -184,3 +184,107 @@ GITHUB_API_MOCK=false
 ```
 
 Then restart the server and log in with GitHub.
+
+---
+
+# PKCE simulation
+
+A second, independent demo: **PrintMyPics** (a simulated mobile app / public client)
+imports photos from **MockGoogle Photos** using OAuth 2.0 Authorization Code + PKCE.
+It runs on three extra ports and does not touch the Secure Notes demo.
+
+## How to run
+
+```bash
+npm install          # already done if Secure Notes runs
+npm run sim          # starts all three parties in one process
+```
+
+Open **<http://localhost:3001>**. There is also a link on the Secure Notes page.
+
+| Party | Real-world role | Port |
+|---|---|---|
+| PrintMyPics client | public client (mobile app, no secret) | **3001** |
+| MockGoogle Auth Server | authorization server (`/authorize`, `/token`, JWKS) | **4000** |
+| MockGoogle Photos API | resource server (`/v1/photos`) | **5000** |
+| Secure Notes | unchanged first demo | 3000 |
+
+Stop with `Ctrl+C`. `npm run sim` uses the `SIM_*` variables in `.env`
+(defaults are in `.env.example`; the app defaults demo mode to on if unset).
+
+### Demo users (public, local only)
+
+| Email | Password |
+|---|---|
+| `alice@example.com` | `alice123` |
+| `bob@example.com` | `bob123` |
+
+Passwords are hashed with `crypto.scrypt` at startup. The MFA code is shown in a
+"Demo SMS" banner on the MFA page and printed in the auth-server console; it is
+never sent to the app. Three wrong MFA codes cancel the flow.
+
+## Walkthrough and tracker
+
+1. Click **Import my photos** on the phone panel.
+2. The browser redirects to MockGoogle (:4000): sign in, read the demo SMS code,
+   pass MFA, then allow the `photos.readonly` scope.
+3. You return to `http://localhost:3001/callback.html?code=...&state=...`;
+   the app checks `state`, redeems the code with its `code_verifier`, and
+   redirects back with the access JWT and refresh token in `sessionStorage`.
+4. The app calls `GET http://localhost:5000/v1/photos`; the resource server
+   fetches the **public** key from `http://localhost:4000/.well-known/jwks.json`,
+   verifies RS256 / `iss` / `aud` / `exp` and the scope, and returns six colored
+   SVG photo cards.
+
+On the right, the **13-step tracker** rebuilds itself from the shared event log
+after every redirect. Click any card for the real values at that step:
+verifier (demo mode only), challenge, full authorization URL with each
+parameter, state, truncated code, token request body, decoded JWT header/payload,
+API request/response and refresh results. Step 8 shows the challenge from step 3
+next to `SHA-256(code_verifier)` recomputed in the browser, with a green **MATCH**
+badge. Below it, the event feed shows every event in order with a colored party
+label (blue = client, green = auth server, purple = Photos API).
+
+The status line under the phone shows the access-token countdown. When it
+expires, the next API call refreshes automatically (Step 13) and retries.
+
+**Attack Lab** buttons on the left perform real attacks:
+`Steal the code (no verifier)` -> `400 invalid_grant` + PKCE failure,
+`Replay the code` -> `400`, `Wrong scope (DELETE)` -> `403 insufficient_scope`,
+`Tampered token` -> `401 invalid_token`, `Expire now` -> `401` then auto-refresh,
+`Reuse old refresh token` -> `400` and the whole token family is revoked,
+`Bad state` -> opens a callback with `state=wrong`, which aborts and logs
+`state_mismatch`. `Reset demo` clears sessions, codes, tokens and events.
+
+## Tests
+
+```bash
+npm run test:sim     # 26 checks, starts the servers itself if needed
+npm run test:mock    # 16 checks, original Secure Notes demo (port 3000)
+```
+
+`test:sim` covers all 13 steps, the full authorization URL parameters, RS256
+claims, no-store headers, every Attack Lab result, refresh rotation/reuse,
+second-user isolation, tracker event coverage and that `/debug/*` returns 404
+when `SIM_DEMO_MODE=false`. Restart the sim before each run for a fresh log.
+
+Debug endpoints (`GET/POST /debug/events`, `POST /debug/reset`,
+`GET /debug/mfa`, `POST /debug/expire-access`) exist only when
+`SIM_DEMO_MODE=true`, and CORS allows only `http://localhost:3001`.
+
+## Files
+
+```
+sim/start.js              starts the three Express apps
+sim/config.js             ports, TTLs, registered client, demo flag
+sim/shared/events.js      ordered demo event log
+sim/auth-server/          keys, store, /authorize /login /mfa /consent
+                          /token /revoke /jwks /debug/*, HTML views
+sim/photos-api/           JWKS client + protected photo endpoints
+sim/client/               phone UI, PKCE (Web Crypto), tracker, Attack Lab
+scripts/sim-e2e.js        headless test
+```
+
+Known limitations: in-memory storage resets on restart, HTTP on localhost, and
+a web page stands in for a native app that would normally use the system browser
+and a claimed redirect link.

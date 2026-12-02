@@ -69,3 +69,59 @@ already has; no code depends on their location.
 `express-rate-limit` uses its default in-memory store (20 requests / 15 min on
 `/auth/*`). Restarting the server resets the window; this is why the README
 says to restart before re-running the mock test.
+
+---
+
+## 12. PKCE simulation: three parties, one process
+`sim/start.js` starts three separate Express apps on 3001/4000/5000 in one Node
+process. This lets them share `sim/shared/events.js` for the tracker; in real
+life they would be three machines with no shared memory. Ports are overridable
+with `SIM_CLIENT_PORT`, `SIM_AUTH_PORT`, `SIM_PHOTOS_PORT` so the test can run a
+second instance with `SIM_DEMO_MODE=false`. CORS is hand-written and allows only
+`http://localhost:3001` for browser calls; top-level redirects need no CORS.
+
+## 13. PKCE is implemented by hand
+The client uses Web Crypto (`crypto.subtle.digest`) to hash a 32-byte verifier
+into the S256 challenge. The server uses Node `crypto.timingSafeEqual`. No OAuth
+library and no client secret: a mobile app cannot keep one, so PKCE replaces it.
+`plain` and a missing challenge are rejected at `/authorize` with an error page
+and no redirect.
+
+## 14. Extra `flow_id` parameter on /authorize
+The spec's authorize URL is kept, plus `flow_id` so all three parties can tag
+their events with the same flow. The Photos API receives it in a demo-only
+`X-Flow-Id` header. No token value is used as a correlation key.
+
+## 15. Attack Lab: PKCE checked before "code used"
+`POST /token` records whether the code was already used, then still computes the
+S256 comparison. A wrong verifier always logs `pkce_failed`; a correct verifier
+with a used code returns "Code already used". This makes the "Steal the code"
+demo meaningful after a successful login without weakening single use (the code
+is burned on every attempt).
+
+## 16. "Expire now" is a demo jti flag
+`POST /debug/expire-access` adds the JWT's `jti` to a shared demo-only set. The
+Photos API treats that token as expired, so the client demonstrates Step 13
+refresh immediately instead of waiting 60 seconds. Real expiry via `exp` also
+works. Debug endpoints exist only with `SIM_DEMO_MODE=true`; default is on when
+the variable is unset so the demo runs after copying `.env.example`.
+
+## 17. Browser token storage in the simulation
+Access and refresh tokens live in `sessionStorage` so the callback redirect can
+hand them to the tracker. This is demo-only: a real native app would keep them
+in platform-secure storage. No token, code, password or verifier is written to
+an event or console (the verifier is displayed on the page only in demo mode).
+
+## 18. Security checklist review (10-PKCE-SIMULATION-SPEC.md)
+- [x] `S256` mandatory; `plain`/missing challenge rejected at `/authorize` - stops downgrade to a reversible challenge.
+- [x] Exact `redirect_uri`, registered client, error page **without redirect** - stops code theft via open redirects.
+- [x] Codes are random (24 bytes), single-use, 60 s TTL, bound to client + redirect_uri + user + challenge - limits interception window.
+- [x] `timingSafeEqual` for the PKCE check - stops timing side channels.
+- [x] `state` created and checked by the client - stops login CSRF.
+- [x] Access JWT is short-lived RS256, verify pins `algorithms:['RS256']`, checks `iss`/`aud`/`exp` - a stolen token is useless quickly.
+- [x] Scope checked per endpoint (`photos.readonly` on GET, `photos.delete` on DELETE) - 403 vs 401, least privilege.
+- [x] Refresh tokens are opaque, SHA-256 hashed at rest, rotated, reuse revokes the family - gives revocation and detects theft.
+- [x] `/token` replies have `Cache-Control: no-store` and `Pragma: no-cache`.
+- [x] Passwords scrypt-hashed; MFA limited to 3 tries; session cookie `httpOnly` + `sameSite=lax`.
+- [x] No secrets in events/logs; `/debug/*` removed when `SIM_DEMO_MODE=false` (tested on alternate ports).
+- [x] RS256 + JWKS: the resource server has no shared secret.
