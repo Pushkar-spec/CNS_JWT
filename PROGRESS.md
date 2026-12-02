@@ -45,7 +45,7 @@ after each stage so work can be handed over mid-run.
 | A. config, shared event log, RSA keys + JWKS | DONE | Shared event log, startup RSA keypair + JWKS, scrypt users, in-memory stores, demo-mode config. |
 | B. auth server (authorize/login/mfa/consent/token/refresh/revoke/debug) | DONE | Full flow tested by curl: authorize -> login -> MFA -> consent -> code -> RS256 tokens; S256/plain/missing/bad-redirect rejection checked. |
 | C. photos API (JWKS verification, scope enforcement) | DONE | JWKS cache + RS256 pinned verify, iss/aud/exp, `photos.readonly` GET returns 6 photos, DELETE blocked 403, tampered JWT 401. |
-| D. client app (PKCE, 13-step tracker, Attack Lab) | NOT STARTED | |
+| D. client app (PKCE, 13-step tracker, Attack Lab) | DONE | `npm run sim` serves :3001; Web Crypto PKCE, expandable 13-card tracker with real values + PKCE match badge, event feed, all 7 Attack Lab buttons wired. |
 | E. `scripts/sim-e2e.js` + `npm run test:sim` | NOT STARTED | |
 | F. README, DECISIONS, security checklist review | NOT STARTED | |
 

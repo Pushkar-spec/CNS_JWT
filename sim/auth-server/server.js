@@ -218,7 +218,7 @@ app.post('/consent', (req, res) => {
   const { state, redirect_uri, client_id, scope, code_challenge, flow_id } = session.request;
 
   if (req.body.action === 'deny') {
-    events.add({ flowId: flow_id, step: 6, event: 'consent_denied', party: 'auth server', detail: 'user denied access' });
+    events.add({ flowId: flow_id, step: 5, event: 'consent_denied', party: 'auth server', detail: 'user denied access' });
     store.deleteSession(session.sid);
     res.clearCookie(SESSION_COOKIE);
     return res.redirect(`${redirect_uri}?error=access_denied&state=${encodeURIComponent(state)}`);
@@ -226,6 +226,10 @@ app.post('/consent', (req, res) => {
 
   if (req.body.action !== 'allow') return renderError(res, 'Invalid consent action.');
 
+  events.add({
+    flowId: flow_id, step: 5, event: 'consent_granted', party: 'auth server',
+    detail: `scope ${scope} granted to ${client_id}`,
+  });
   const code = store.createCode({
     userId: session.userId, clientId: client_id, redirectUri: redirect_uri,
     scope, codeChallenge: code_challenge, flowId: flow_id,
@@ -248,7 +252,10 @@ app.post('/token', (req, res) => {
     const { code, redirect_uri, code_verifier } = req.body;
     const record = store.getCode(code);
     if (!record) return oauthError(res, 400, 'invalid_grant', 'Unknown code.');
-    if (record.used) return oauthError(res, 400, 'invalid_grant', 'Code already used.');
+    // Keep the "already used" fact, but still check PKCE first: the Attack Lab
+    // "steal the code" button uses a used code with a wrong verifier to show why
+    // intercepting a code is not enough. The code stays single-use either way.
+    const wasUsed = record.used;
     if (record.expiresAt < Date.now()) return oauthError(res, 400, 'invalid_grant', 'Code expired.');
     if (record.clientId !== client_id || record.redirectUri !== redirect_uri) {
       return oauthError(res, 400, 'invalid_grant', 'Code is bound to another client or redirect_uri.');
@@ -271,6 +278,7 @@ app.post('/token', (req, res) => {
       detail: `challenge ${events.truncate(record.codeChallenge)} vs SHA256(verifier) ${events.truncate(computed)}: ${matched ? 'MATCH' : 'MISMATCH'}`,
     });
     if (!matched) return oauthError(res, 400, 'invalid_grant', 'PKCE verification failed');
+    if (wasUsed) return oauthError(res, 400, 'invalid_grant', 'Code already used.');
 
     const tokens = issueTokens({
       userId: record.userId, clientId: record.clientId, scope: record.scope, flowId: record.flowId,

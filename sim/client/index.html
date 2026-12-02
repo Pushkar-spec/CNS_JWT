@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrintMyPics - PKCE demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="index">
+  <header class="topbar">
+    <div>
+      <h1>PrintMyPics <span>+ MockGoogle</span></h1>
+      <p>Authorization Code flow with PKCE - three parties, 13 steps</p>
+    </div>
+    <div class="top-actions">
+      <a href="http://localhost:3000" class="btn ghost">Secure Notes demo :3000</a>
+      <button id="btn-reset" class="btn ghost">Reset demo</button>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="demo-banner hidden">
+    DEMO MODE: debug endpoints and verifier display enabled.
+    <strong>Never log a code_verifier in real life.</strong>
+  </div>
+
+  <main class="layout">
+    <section class="phone-column">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <h2>PrintMyPics</h2>
+        <p class="muted" id="flow-status">Not logged in</p>
+        <button id="btn-import" class="btn primary big">Import my photos</button>
+        <div id="photos-grid" class="photos-grid"></div>
+        <div class="phone-footer">
+          <span id="token-status" class="token-status">No access token</span>
+          <button id="btn-logout" class="btn ghost small">Logout</button>
+        </div>
+      </div>
+
+      <div class="card attack-card">
+        <h2>Attack Lab</h2>
+        <p class="muted">Each button performs a real attack against the running servers.</p>
+        <div class="attack-buttons">
+          <button id="atk-steal" class="btn danger">Steal the code (no verifier)</button>
+          <button id="atk-replay" class="btn danger">Replay the code</button>
+          <button id="atk-scope" class="btn danger">Wrong scope (DELETE)</button>
+          <button id="atk-tamper" class="btn danger">Tampered token</button>
+          <button id="atk-expire" class="btn danger">Expire now</button>
+          <button id="atk-reuse" class="btn danger">Reuse old refresh token</button>
+          <button id="atk-state" class="btn danger">Bad state</button>
+        </div>
+        <pre id="attack-result" class="json hidden"></pre>
+      </div>
+    </section>
+
+    <section class="tracker-column">
+      <div class="card">
+        <h2>13-step tracker</h2>
+        <p class="muted">Click a card for real values. Party labels: blue = client, green = auth server, purple = Photos API.</p>
+        <div id="tracker" class="tracker"></div>
+      </div>
+      <div class="card">
+        <h2>Event feed</h2>
+        <p class="muted">Ordered events from all three parties.</p>
+        <div id="event-feed" class="event-feed"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/sim-config.js"></script>
+  <script src="pkce.js"></script>
+  <script src="tracker.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
