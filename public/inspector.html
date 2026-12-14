@@ -8,14 +8,23 @@
   <link rel="stylesheet" href="inspector.css">
 </head>
 <body>
-  <div class="container inspector-container">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">JWT</span><div>Secure Notes<small>CNS demo</small></div></div>
+      <a class="nav-link" href="/">Notes</a>
+      <a class="nav-link active" href="/inspector.html">Token Inspector</a>
+      <a class="nav-link" href="http://localhost:3001">PKCE simulation</a>
+      <p class="sidebar-foot">JWT + OAuth 2.0</p>
+    </aside>
+    <main class="container">
     <header>
       <h1>Token Inspector</h1>
       <p class="subtitle">Live view of OAuth flow and JWT tokens</p>
-      <a href="/" class="btn btn-secondary" style="margin-top: 1rem;">Back to App</a>
     </header>
 
     <div id="demo-banner" class="demo-banner hidden">DEMO MODE - debug endpoints enabled</div>
+
+    <div class="inspector-grid">
 
     <!-- Panel 1: Raw Token -->
     <section class="card panel">
@@ -31,7 +40,7 @@
     </section>
 
     <!-- Panel 2: Decoded Header & Payload -->
-    <section class="card panel">
+    <section class="card panel panel-main">
       <h2>Decoded Token</h2>
       <div class="decoded-grid">
         <div>
@@ -50,7 +59,7 @@
     </section>
 
     <!-- Panel 3: Expiry Countdown -->
-    <section class="card panel">
+    <section class="card panel panel-side">
       <h2>Expiry Countdown</h2>
       <div id="countdown" class="countdown-display">
         <span class="countdown-placeholder">Waiting for token...</span>
@@ -85,8 +94,10 @@
       <div id="oauth-log" class="oauth-log">
         <div class="log-placeholder">Loading flow log...</div>
       </div>
-      <button id="refresh-log-btn" class="btn btn-secondary btn-small" style="margin-top: 1rem;">Refresh Log</button>
+      <button id="refresh-log-btn" class="btn btn-secondary btn-small">Refresh Log</button>
     </section>
+    </div>
+    </main>
   </div>
 
   <script src="inspector.js"></script>

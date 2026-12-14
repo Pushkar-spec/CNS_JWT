@@ -7,7 +7,15 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="container">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">JWT</span><div>Secure Notes<small>CNS demo</small></div></div>
+      <a class="nav-link active" href="/">Notes</a>
+      <a class="nav-link" href="/inspector.html" target="_blank">Token Inspector</a>
+      <a class="nav-link" href="http://localhost:3001">PKCE simulation</a>
+      <p class="sidebar-foot">JWT + OAuth 2.0</p>
+    </aside>
+    <main class="container">
     <header>
       <h1>Secure Notes</h1>
       <p class="subtitle">JWT + OAuth 2.0 Demo</p>
@@ -15,12 +23,14 @@
 
     <!-- Logged-out view -->
     <section id="logged-out-view" class="view hidden">
-      <div class="card">
+      <div class="card hero">
         <h2>Welcome</h2>
         <p>This demo shows how to protect an API with JWTs after logging in via GitHub OAuth 2.0.</p>
         <p>Click the button below to start the OAuth flow.</p>
-        <a href="/auth/github" class="btn btn-primary">Login with GitHub</a>
-        <p><a href="http://localhost:3001" class="btn btn-secondary">PKCE simulation (PrintMyPics) :3001</a></p>
+        <div class="actions">
+          <a href="/auth/github" class="btn btn-primary">Login with GitHub</a>
+          <a href="http://localhost:3001" class="btn btn-secondary">PKCE simulation (PrintMyPics) :3001</a>
+        </div>
         <p id="demo-note" class="demo-note hidden">Demo mode: debug endpoints enabled</p>
       </div>
     </section>
@@ -41,6 +51,7 @@
         </div>
       </div>
 
+      <div class="dashboard">
       <div class="card">
         <h2>Add Note</h2>
         <form id="note-form">
@@ -62,10 +73,12 @@
           <p class="empty-state">No notes yet. Add one above!</p>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- Error toast -->
     <div id="toast" class="toast hidden"></div>
+    </main>
   </div>
 
   <script src="app.js"></script>

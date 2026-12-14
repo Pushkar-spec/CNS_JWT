@@ -7,15 +7,22 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="index">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">PKCE</span><div>PrintMyPics<small>+ MockGoogle</small></div></div>
+      <a class="nav-link active" href="#app">Client app</a>
+      <a class="nav-link" href="#attack-lab">Attack Lab</a>
+      <a class="nav-link" href="#steps">13-step tracker</a>
+      <a class="nav-link" href="#events">Event feed</a>
+      <div class="sidebar-foot">
+        <a href="http://localhost:3000" class="btn ghost">Secure Notes demo :3000</a>
+        <button id="btn-reset" class="btn ghost">Reset demo</button>
+      </div>
+    </aside>
+    <div class="content">
   <header class="topbar">
-    <div>
-      <h1>PrintMyPics <span>+ MockGoogle</span></h1>
-      <p>Authorization Code flow with PKCE - three parties, 13 steps</p>
-    </div>
-    <div class="top-actions">
-      <a href="http://localhost:3000" class="btn ghost">Secure Notes demo :3000</a>
-      <button id="btn-reset" class="btn ghost">Reset demo</button>
-    </div>
+    <h1>PrintMyPics <span>+ MockGoogle</span></h1>
+    <p>Authorization Code flow with PKCE - three parties, 13 steps</p>
   </header>
 
   <div id="demo-banner" class="demo-banner hidden">
@@ -24,7 +31,7 @@
   </div>
 
   <main class="layout">
-    <section class="phone-column">
+    <section class="phone-column" id="app">
       <div class="phone">
         <div class="phone-notch"></div>
         <h2>PrintMyPics</h2>
@@ -37,7 +44,7 @@
         </div>
       </div>
 
-      <div class="card attack-card">
+      <div class="card attack-card" id="attack-lab">
         <h2>Attack Lab</h2>
         <p class="muted">Each button performs a real attack against the running servers.</p>
         <div class="attack-buttons">
@@ -54,18 +61,20 @@
     </section>
 
     <section class="tracker-column">
-      <div class="card">
+      <div class="card" id="steps">
         <h2>13-step tracker</h2>
         <p class="muted">Click a card for real values. Party labels: blue = client, green = auth server, purple = Photos API.</p>
         <div id="tracker" class="tracker"></div>
       </div>
-      <div class="card">
+      <div class="card" id="events">
         <h2>Event feed</h2>
         <p class="muted">Ordered events from all three parties.</p>
         <div id="event-feed" class="event-feed"></div>
       </div>
     </section>
   </main>
+    </div>
+  </div>
 
   <script src="/sim-config.js"></script>
   <script src="pkce.js"></script>
